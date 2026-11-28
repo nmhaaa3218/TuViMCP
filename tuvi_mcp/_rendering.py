@@ -179,35 +179,49 @@ def dich_cung(cung_start, offset):
         return 12
     return val % 12
 
+# Inner contact points on the center Thiên Bàn border ([300, 400] .. [900, 1200])
+# so Tam Hợp / Xung Chiếu lines stay strictly inside the center box and never
+# bleed across the 12 outer palaces.
+CENTER_ANCHORS = {
+    1: (750, 1200),   # Tý   (col 2, row 3 -> top midpoint)
+    2: (450, 1200),   # Sửu  (col 1, row 3 -> top midpoint)
+    3: (300, 1200),   # Dần  (col 0, row 3 -> inner top-right corner)
+    4: (300, 1000),   # Mão  (col 0, row 2 -> right midpoint)
+    5: (300, 600),    # Thìn (col 0, row 1 -> right midpoint)
+    6: (300, 400),    # Tỵ   (col 0, row 0 -> inner bottom-right corner)
+    7: (450, 400),    # Ngọ  (col 1, row 0 -> bottom midpoint)
+    8: (750, 400),    # Mùi  (col 2, row 0 -> bottom midpoint)
+    9: (900, 400),    # Thân (col 3, row 0 -> inner bottom-left corner)
+    10: (900, 600),   # Dậu  (col 3, row 1 -> left midpoint)
+    11: (900, 1000),  # Tuất (col 3, row 2 -> left midpoint)
+    12: (900, 1200),  # Hợi  (col 3, row 3 -> inner top-left corner)
+}
+
+
 def draw_lines_behind_center(draw, m_cung, t_cung):
-    """Draw the connecting lines of Mệnh and Thân Tam Hợp (Triads) & Xung Chiếu (Row height 400)."""
-    def get_center(cung_id):
-        col, row = CUNG_COORDS[cung_id]
-        return col * 300 + 150, row * 400 + 200
+    """Draw Mệnh and Thân Tam Hợp (Triads) & Xung Chiếu lines strictly inside the center Thiên Bàn box."""
+    def get_anchor(cung_id):
+        return CENTER_ANCHORS[cung_id]
+
+    # Draw Thân lines first (Subtle Light Gray) so Mệnh lines sit cleanly on top
+    if t_cung and t_cung != m_cung:
+        p_than = get_anchor(t_cung)
+        p_triad1 = get_anchor(dich_cung(t_cung, 4))
+        p_triad2 = get_anchor(dich_cung(t_cung, 8))
+        p_opposite = get_anchor(dich_cung(t_cung, 6))
+
+        draw.line([p_than, p_triad1, p_triad2, p_than], fill="#E5E7EB", width=2)
+        draw.line([p_than, p_opposite], fill="#E5E7EB", width=2)
 
     # Draw Mệnh lines (Light Red)
     if m_cung:
-        p_menh = get_center(m_cung)
-        p_triad1 = get_center(dich_cung(m_cung, 4))
-        p_triad2 = get_center(dich_cung(m_cung, 8))
-        p_opposite = get_center(dich_cung(m_cung, 6))
+        p_menh = get_anchor(m_cung)
+        p_triad1 = get_anchor(dich_cung(m_cung, 4))
+        p_triad2 = get_anchor(dich_cung(m_cung, 8))
+        p_opposite = get_anchor(dich_cung(m_cung, 6))
 
-        # Triad Triangle
         draw.line([p_menh, p_triad1, p_triad2, p_menh], fill="#FCA5A5", width=2)
-        # Opposite line
         draw.line([p_menh, p_opposite], fill="#FCA5A5", width=2)
-
-    # Draw Thân lines (Light Gray)
-    if t_cung and t_cung != m_cung:
-        p_than = get_center(t_cung)
-        p_triad1 = get_center(dich_cung(t_cung, 4))
-        p_triad2 = get_center(dich_cung(t_cung, 8))
-        p_opposite = get_center(dich_cung(t_cung, 6))
-
-        # Triad Triangle
-        draw.line([p_than, p_triad1, p_triad2, p_than], fill="#D1D5DB", width=2)
-        # Opposite line
-        draw.line([p_than, p_opposite], fill="#D1D5DB", width=2)
 
 def generate_laso_image(
     chart_data: dict, 
@@ -271,19 +285,19 @@ def generate_laso_image(
         x1, y1 = x0 + 300, y0 + 400
         draw.rectangle([x0, y0, x1, y1], fill="#FFFFFF")
 
-    # 3. Center region solid fill (300 to 900 px, 400 to 1200 px)
-    draw.rectangle([300, 400, 900, 1200], fill="#FFFFFF")
-
-    # 4. Draw Connecting Lines (under the text)
-    draw_lines_behind_center(draw, m_cung, t_cung)
-
-    # 5. Draw Borders
+    # 3. Outer Grid Borders (drawn before center fill so no '+' crosshair cuts through Thiên Bàn)
     for i in range(5):
         draw.line([(i * 300, 0), (i * 300, 1600)], fill="#D1D5DB", width=1)
     for i in range(5):
         draw.line([(0, i * 400), (1200, i * 400)], fill="#D1D5DB", width=1)
 
-    # Center region borders
+    # 4. Center region solid fill (300 to 900 px, 400 to 1200 px)
+    draw.rectangle([300, 400, 900, 1200], fill="#FFFFFF")
+
+    # 5. Draw Connecting Lines strictly inside center region (under the text)
+    draw_lines_behind_center(draw, m_cung, t_cung)
+
+    # Center region border
     draw.rectangle([300, 400, 900, 1200], outline="#9CA3AF", width=2)
 
     # 6. Render Cungs (Row height 400)
@@ -475,7 +489,16 @@ def generate_laso_image(
     gio_sinh = thien_ban.get("gio_sinh", "")
     chi_gio = thien_ban.get("chi_gio_sinh", "")
     can_gio = thien_ban.get("can_gio_sinh", "")
-    gio_sinh_str = f"{gio_sinh} ({can_gio} {chi_gio})"
+    can_names = ("", "Giáp", "Ất", "Bính", "Đinh", "Mậu", "Kỷ", "Canh", "Tân", "Nhâm", "Quý")
+    if isinstance(can_gio, int) and 1 <= can_gio <= 10:
+        can_gio_name = can_names[can_gio]
+    else:
+        can_gio_name = str(can_gio) if can_gio else ""
+    can_chi_gio = f"{can_gio_name} {chi_gio}".strip()
+    if gio_sinh and can_chi_gio and can_chi_gio not in str(gio_sinh):
+        gio_sinh_str = f"{gio_sinh} ({can_chi_gio})"
+    else:
+        gio_sinh_str = str(gio_sinh or can_chi_gio)
 
     am_duong_nam = thien_ban.get("am_duong_nam_sinh", "")
     ban_menh = thien_ban.get("ban_menh", "")

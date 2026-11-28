@@ -4,7 +4,7 @@
 """
 
 # Tu Vi Horoscope MCP Server Package
-__version__ = "0.6.0"
+__version__ = "0.6.1"
 
 from .horoscope import AuspiciousResult, BirthInfo, Calendar, Gender, Horoscope, HoroscopeResult, TransitResult
 

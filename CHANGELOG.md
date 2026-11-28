@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.1] - 2026-11-28
+
+### Fixed
+- **Chart Image Rendering (`_rendering.py`)**: Anchored Tam Hợp & Xung Chiếu connecting lines (`CENTER_ANCHORS`) strictly to the inner perimeter of the center Thiên Bàn box (`[300, 400]` – `[900, 1200]`) so lines no longer bleed across the 12 outer palaces.
+- **Center Thiên Bàn Grid Crosshair (`_rendering.py`)**: Drew the 4×4 outer grid lines before filling the center Thiên Bàn box white so no stray `+` crosshair cuts behind the title and subject metadata.
+- **Birth Hour Formatting (`_rendering.py`)**: Mapped `can_gio_sinh` integer (`1–10`) to Heavenly Stem names and avoided duplicating `gio_sinh` (fixing e.g. `Quý Sửu (10 Sửu)` → `Quý Sửu`).
+
 ## [0.6.0] - 2026-11-28
 
 ### Added
