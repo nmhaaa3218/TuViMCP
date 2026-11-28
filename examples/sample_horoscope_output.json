@@ -4,6 +4,8 @@
     "gioi_tinh": "Nam",
     "ngay_duong": "10/6/1995",
     "ngay_am": "13/5/1995",
+    "thang_nhuan": false,
+    "thang_an_sao": 5,
     "gio_sinh": "Đinh Mùi",
     "chi_gio_sinh": "Mùi",
     "can_gio_sinh": 4,
@@ -20,7 +22,7 @@
     "menh_chu": "Cự môn",
     "than_chu": "Thiên cơ",
     "menh": "H",
-    "ban_menh": "SƠN ÐẦU HỎA",
+    "ban_menh": "SƠN ĐẦU HỎA",
     "sinh_khac": "Mệnh sinh Cục",
     "lai_nhan_cung": "Phu thê"
   },
@@ -159,7 +161,7 @@
           "name": "Thiên đồng",
           "element": "T",
           "type": 1,
-          "direction": "Bắc đẩu tinh",
+          "direction": "Nam đẩu tinh",
           "yin_yang": 1,
           "attribute": "Hãm địa"
         },
@@ -369,7 +371,7 @@
         {
           "id": 12,
           "name": "Thiên lương",
-          "element": "O",
+          "element": "M",
           "type": 1,
           "direction": "Nam đẩu tinh",
           "yin_yang": 1,
@@ -436,7 +438,7 @@
           "type": 4,
           "direction": "",
           "yin_yang": "",
-          "attribute": "Hãm địa"
+          "attribute": null
         }
       ]
     },
@@ -693,7 +695,7 @@
           "type": 3,
           "direction": "",
           "yin_yang": "",
-          "attribute": "Hãm địa"
+          "attribute": null
         }
       ]
     },

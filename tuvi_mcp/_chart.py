@@ -58,28 +58,44 @@ def serialize_sao(sao_dict: dict) -> dict:
     }
 
 
-def build_raw_chart(day: int, month: int, year: int, hour: int, gender: int, is_solar: bool, name: str = "Khách", timezone: float = 7.0):
+def build_raw_chart(
+    day: int,
+    month: int,
+    year: int,
+    hour: int,
+    gender: int,
+    is_solar: bool,
+    name: str = "Khách",
+    timezone: float = 7.0,
+    lunar_leap: bool = False,
+    leap_month_mode: str = "current",
+):
     """Internal calculation of DiaBan and ThienBan."""
-    db = lapDiaBan(DiaBanClass, day, month, year, hour, gender, is_solar, timezone)
-    tb = lapThienBan(day, month, year, hour, gender, name, db, is_solar, timezone)
+    db = lapDiaBan(
+        DiaBanClass, day, month, year, hour, gender, is_solar, timezone,
+        thangNhuan=lunar_leap, leapMonthMode=leap_month_mode,
+    )
+    tb = lapThienBan(
+        day, month, year, hour, gender, name, db, is_solar, timezone,
+        thangNhuan=lunar_leap, leapMonthMode=leap_month_mode,
+    )
     return db, tb
 
 
-def adjust_date_for_late_ty(day: int, month: int, year: int, hour_val, is_solar: bool, timezone: float = 7.0):
-    """If birth hour is 23 (late Tý hour), roll calculation date forward by +1 day.
-
-    Returns: (calc_day, calc_month, calc_year, orig_solar_str, is_late_ty)
-    """
+def _adjust_date_for_late_ty_full(
+    day: int, month: int, year: int, hour_val, is_solar: bool, timezone: float = 7.0, lunar_leap: bool = False
+):
+    """Roll calculation date +1 day for late Tý (hour 23), tracking lunar leap flag across boundaries."""
     is_late_ty = parse_solar_hour(hour_val) == 23
     calc_day, calc_month, calc_year = day, month, year
+    calc_lunar_leap = lunar_leap
 
-    # Pre-calculate original solar date string
     if is_solar:
         orig_solar_str = f"{day}/{month}/{year}"
     else:
         from ._calendar import convert_lunar_to_solar  # local import to avoid cycle
 
-        solar_res = convert_lunar_to_solar(day, month, year, False, timezone)
+        solar_res = convert_lunar_to_solar(day, month, year, lunar_leap, timezone)
         if "error" not in solar_res:
             orig_solar_str = f"{solar_res['solar_day']}/{solar_res['solar_month']}/{solar_res['solar_year']}"
         else:
@@ -96,39 +112,66 @@ def adjust_date_for_late_ty(day: int, month: int, year: int, hour_val, is_solar:
             try:
                 from ._calendar import convert_lunar_to_solar, convert_solar_to_lunar
 
-                solar_res = convert_lunar_to_solar(day, month, year, False, timezone)
+                solar_res = convert_lunar_to_solar(day, month, year, lunar_leap, timezone)
                 if "error" not in solar_res:
                     dt = datetime(
                         solar_res["solar_year"], solar_res["solar_month"], solar_res["solar_day"]
                     ) + timedelta(days=1)
                     lunar_res = convert_solar_to_lunar(dt.day, dt.month, dt.year, timezone)
                     if "error" not in lunar_res:
-                        calc_day, calc_month, calc_year = (
-                            lunar_res["lunar_day"],
-                            lunar_res["lunar_month"],
-                            lunar_res["lunar_year"],
-                        )
+                        calc_day = lunar_res["lunar_day"]
+                        calc_month = lunar_res["lunar_month"]
+                        calc_year = lunar_res["lunar_year"]
+                        calc_lunar_leap = bool(lunar_res["lunar_leap"])
             except Exception:
                 pass
 
+    return calc_day, calc_month, calc_year, orig_solar_str, is_late_ty, calc_lunar_leap
+
+
+def adjust_date_for_late_ty(
+    day: int, month: int, year: int, hour_val, is_solar: bool, timezone: float = 7.0, lunar_leap: bool = False
+):
+    """If birth hour is 23 (late Tý hour), roll calculation date forward by +1 day.
+
+    Returns: (calc_day, calc_month, calc_year, orig_solar_str, is_late_ty)
+    """
+    calc_day, calc_month, calc_year, orig_solar_str, is_late_ty, _ = _adjust_date_for_late_ty_full(
+        day, month, year, hour_val, is_solar, timezone, lunar_leap
+    )
     return calc_day, calc_month, calc_year, orig_solar_str, is_late_ty
 
 
 def get_horoscope_chart(
-    name: str, day: int, month: int, year: int, hour_val, gender_val, is_solar: bool = True, timezone: float = 7.0
+    name: str,
+    day: int,
+    month: int,
+    year: int,
+    hour_val,
+    gender_val,
+    is_solar: bool = True,
+    timezone: float = 7.0,
+    lunar_leap: bool = False,
+    leap_month_mode: str = "current",
 ) -> dict:
     """Standardized entry point to calculate and return full horoscope JSON."""
-    validation_err = validate_birth_parameters(day, month, year, hour_val, gender_val, is_solar, timezone)
+    validation_err = validate_birth_parameters(
+        day, month, year, hour_val, gender_val, is_solar, timezone,
+        lunar_leap=lunar_leap, leap_month_mode=leap_month_mode,
+    )
     if validation_err:
         return validation_err
     hour = parse_hour(hour_val)
     gender = parse_gender(gender_val)
 
-    calc_day, calc_month, calc_year, orig_solar_str, is_late_ty = adjust_date_for_late_ty(
-        day, month, year, hour_val, is_solar, timezone
+    calc_day, calc_month, calc_year, orig_solar_str, is_late_ty, calc_lunar_leap = _adjust_date_for_late_ty_full(
+        day, month, year, hour_val, is_solar, timezone, lunar_leap
     )
 
-    db, tb = build_raw_chart(calc_day, calc_month, calc_year, hour, gender, is_solar, name, timezone)
+    db, tb = build_raw_chart(
+        calc_day, calc_month, calc_year, hour, gender, is_solar, name, timezone,
+        lunar_leap=calc_lunar_leap, leap_month_mode=leap_month_mode,
+    )
 
     cungs = []
     for i in range(1, 13):
@@ -149,9 +192,11 @@ def get_horoscope_chart(
             }
         )
 
-    # Find Lai nhân cung
+    # Find Lai nhân cung (exclude Tý=1 and Sửu=2 per Phi Tinh / Tứ Hóa convention)
     lai_nhan_cung = ""
     for cung in cungs:
+        if cung["cung_so"] < 3:
+            continue
         if cung["cung_ten"]:
             cung_can = cung["cung_ten"].split()[0]
             if cung_can == tb.canNamTen:
@@ -164,7 +209,9 @@ def get_horoscope_chart(
         "ngay_duong": orig_solar_str
         if (is_late_ty and orig_solar_str)
         else f"{tb.ngayDuong}/{tb.thangDuong}/{tb.namDuong}",
-        "ngay_am": f"{tb.ngayAm}/{tb.thangAm}/{tb.namAm}",
+        "ngay_am": f"{tb.ngayAm}/{tb.thangAm}/{tb.namAm}" + (" (nhuận)" if tb.thangNhuan else ""),
+        "thang_nhuan": bool(tb.thangNhuan),
+        "thang_an_sao": tb.thangAnSao,
         "gio_sinh": tb.gioSinh,
         "chi_gio_sinh": tb.chiGioSinh.get("tenChi") if isinstance(tb.chiGioSinh, dict) else tb.chiGioSinh,
         "can_gio_sinh": tb.canGioSinh,

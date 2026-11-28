@@ -41,24 +41,6 @@ from .Lich_HND import (
 from .Sao import Sao
 from .ThienBan import lapThienBan
 
-# ``Lich_EPHEM`` requires the optional ``ephem`` dependency. Importing it
-# lazily keeps the public package importable in environments where the
-# dependency is not installed (e.g. CI testing the chart-only path).
-try:
-    from .Lich_EPHEM import (
-        find_new_moon_between,
-        find_solar_terms_between,
-        l2s,
-        s2l,
-        when_is_sun_at_degrees_longitude,
-    )
-
-    _HAS_EPHEM = True
-    _ephem_err: Exception | None = None
-except Exception as _err:  # pragma: no cover - import guarded
-    _HAS_EPHEM = False
-    _ephem_err = _err
-
 __title__ = "ansaotuvi"
 __version__ = "0.4.0"
 __author__ = "Manh Ha Nguyen"

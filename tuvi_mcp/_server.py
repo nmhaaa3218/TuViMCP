@@ -36,6 +36,8 @@ def generate_horoscope(
     current_year: int = None,
     generate_image: bool = True,
     timezone: Union[int, str, None] = None,
+    lunar_leap: bool = False,
+    leap_month_mode: str = "current",
 ):
     """
     Generate a full Tu Vi (Vietnamese horoscope) chart from raw birth details,
@@ -76,6 +78,15 @@ def generate_horoscope(
       `"-5:30"`). Other minutes values (e.g. `"7:15"`) and out-of-range values are rejected.
       Only the boundary-rounding of astronomical events (lunar day, tiết-khí, Đông chí) is
       affected — the civil hour branch (chi giờ) is always derived from `hour_val`.
+    - `lunar_leap`: Only applicable when `is_solar=False`. Set to `True` if the Lunar birth month
+      is a leap month (tháng nhuận). Ignored when `is_solar=True` (detected automatically).
+    - `leap_month_mode`: Rule for mapping a Lunar leap month (tháng nhuận) `M` to the effective
+      month used for star placement:
+      - `"current"` (default): All days 1-30 use month `M` (matches `cohoc.net` / `lyso.vn`).
+      - `"split"`: Days 1-15 use month `M`; days 16-30 use month `M + 1` (Trung Châu / Tân Biên).
+      - `"next"`: All days 1-30 use month `M + 1`.
+      Check `thien_ban["thang_nhuan"]` and `thien_ban["thang_an_sao"]` in the output; when
+      `thang_nhuan` is `True`, you may offer to cast the alternate month for empirical verification (nghiệm lý).
 
     ### Output Schema and Error Conditions
     - **If `generate_image` is `True`**: Returns a list `[Image, chart_data]` where `Image` is a
@@ -100,7 +111,7 @@ def generate_horoscope(
         chart_data = _chart.get_horoscope_chart(
             name=name, day=day, month=month, year=year,
             hour_val=hour_val, gender_val=gender_val, is_solar=is_solar,
-            timezone=tz,
+            timezone=tz, lunar_leap=lunar_leap, leap_month_mode=leap_month_mode,
         )
 
         if "error" in chart_data:
@@ -122,6 +133,9 @@ def generate_horoscope(
             is_solar=is_solar,
             current_year=current_year,
             timezone=tz,
+            lunar_leap=lunar_leap,
+            leap_month_mode=leap_month_mode,
+            _precomputed_chart=chart_data,
         )
 
         if "error" not in van_han:
@@ -149,6 +163,8 @@ def get_van_han(
     current_month: int = 1,
     current_day: int = None,
     timezone: Union[int, str, None] = None,
+    lunar_leap: bool = False,
+    leap_month_mode: str = "current",
 ) -> dict:
     """
     Calculate transit stars (sao lưu) and active houses (Đại Hạn, Tiểu Hạn, Nguyệt Hạn, Nhật Hạn)
@@ -163,8 +179,8 @@ def get_van_han(
       the static, base birth chart.
 
     ### Side Effects, Auth, and Rate Limits
-    - **Side Effects**: None. This is a read-only calculation and does not write to the database
-      or render filesystem files.
+    - **Side Effects**: None. This is a stateless, read-only calculation and does not write
+      any files to disk.
     - **Auth/Rate Limits**: Runs entirely locally. No authentication or external rate limits apply.
 
     ### Prerequisites & Calendar Conversions
@@ -224,6 +240,8 @@ def get_van_han(
             current_month=current_month,
             current_day=current_day,
             timezone=tz,
+            lunar_leap=lunar_leap,
+            leap_month_mode=leap_month_mode,
         )
     except Exception as e:
         return {"error": str(e)}

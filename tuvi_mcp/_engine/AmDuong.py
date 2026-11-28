@@ -387,7 +387,7 @@ def sinhKhac(hanh1, hanh2):
         [None, None, None, None, None, None],
         [None, 0, -1, 1, -1j, 1j],
         [None, -1j, 0, 1j, 1, -1],
-        [None, 1j, 1, 0, 1, -1j],
+        [None, 1j, 1, 0, -1, -1j],
         [None, -1, 1j, -1j, 0, 1],
         [None, 1, -1j, -1, 1j, 0]
     ]
@@ -409,15 +409,15 @@ def nguHanhNapAm(diaChi, thienCan, xuatBanMenh=False):
         "T1": "GIÁNG HẠ THỦY",
         "H1": "TÍCH LỊCH HỎA",
         "O1": "BÍCH THƯỢNG THỔ",
-        "M1": "TANG ÐỐ MỘC",
-        "T2": "ÐẠI KHÊ THỦY",
+        "M1": "TANG ĐỐ MỘC",
+        "T2": "ĐẠI KHÊ THỦY",
         "H2": "LƯ TRUNG HỎA",
-        "O2": "THÀNH ÐẦU THỔ",
+        "O2": "THÀNH ĐẦU THỔ",
         "M2": "TÒNG BÁ MỘC",
         "K2": "KIM BẠCH KIM",
-        "H3": "PHÚ ÐĂNG HỎA",
+        "H3": "PHÚ ĐĂNG HỎA",
         "O3": "SA TRUNG THỔ",
-        "M3": "ÐẠI LÂM MỘC",
+        "M3": "ĐẠI LÂM MỘC",
         "K3": "BẠCH LẠP KIM",
         "T3": "TRƯỜNG LƯU THỦY",
         "K4": "SA TRUNG KIM",
@@ -427,14 +427,14 @@ def nguHanhNapAm(diaChi, thienCan, xuatBanMenh=False):
         "M4": "DƯƠNG LIỄU MỘC",
         "T5": "TRUYỀN TRUNG THỦY",
         "H5": "SƠN HẠ HỎA",
-        "O5": "ÐẠI TRẠCH THỔ",
+        "O5": "ĐẠI TRẠCH THỔ",
         "M5": "THẠCH LỰU MỘC",
         "K5": "KIẾM PHONG KIM",
-        "H6": "SƠN ÐẦU HỎA",
+        "H6": "SƠN ĐẦU HỎA",
         "O6": "ỐC THƯỢNG THỔ",
-        "M6": "BÌNH ÐỊA MỘC",
+        "M6": "BÌNH ĐỊA MỘC",
         "K6": "XOA XUYẾN KIM",
-        "T6": "ÐẠI HẢI THỦY"}
+        "T6": "ĐẠI HẢI THỦY"}
     matranNapAm = [
         [0, "G", "Ất", "Bính", "Đinh", "Mậu", "Kỷ", "Canh", "Tân", "N", "Q"],
         [1, "K1", False, "T1", False, "H1", False, "O1", False, "M1", False],
@@ -548,8 +548,8 @@ def timHoaLinh(chiNamSinh, gioSinh, gioiTinh, amDuongNamSinh):
         khoiCungHoaTinh = 3
         khoiCungLinhTinh = 11
     elif chiNamSinh in [6, 10, 2]:
-        khoiCungHoaTinh = 11
-        khoiCungLinhTinh = 4
+        khoiCungHoaTinh = 4
+        khoiCungLinhTinh = 11
     elif chiNamSinh in [12, 4, 8]:
         khoiCungHoaTinh = 10
         khoiCungLinhTinh = 11

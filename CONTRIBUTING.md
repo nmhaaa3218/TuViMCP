@@ -48,11 +48,6 @@ If you add new features or fix bugs, please write matching unit tests inside the
 - Ensure your code is clean, readable, and properly documented with docstrings.
 - Avoid introducing external runtime dependencies unless absolutely necessary. We prefer keeping TuViMCP lightweight.
 
-### Database Operations
-If you modify database structures:
-- Ensure database modifications are safe and backward-compatible.
-- Use a temporary SQLite database for unit tests (see `tests/test_tuvi.py` for how to use `TUVI_DB_PATH` environment override).
-
 ---
 
 ## Submission Process

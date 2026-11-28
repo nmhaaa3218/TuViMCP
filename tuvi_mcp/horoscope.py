@@ -111,8 +111,12 @@ class BirthInfo:
     gender: Gender = Gender.MALE
     calendar: Calendar = Calendar.SOLAR
     timezone: float = 7.0
+    lunar_leap: bool = False
+    leap_month_mode: str = "current"
 
     def __post_init__(self) -> None:
+        from ._input import LEAP_MONTH_MODES
+
         if not 1800 <= self.year <= 2100:
             raise ValueError(f"year must be between 1800 and 2100, got {self.year}")
         if not 1 <= self.month <= 12:
@@ -121,6 +125,10 @@ class BirthInfo:
             raise ValueError(f"day must be between 1 and 31, got {self.day}")
         if not 0 <= self.hour <= 23:
             raise ValueError(f"hour must be between 0 and 23, got {self.hour}")
+        if self.leap_month_mode not in LEAP_MONTH_MODES:
+            raise ValueError(
+                f"leap_month_mode must be one of {LEAP_MONTH_MODES}, got {self.leap_month_mode!r}"
+            )
 
     @classmethod
     def parse_hour(cls, hour_val: Any) -> int:
@@ -321,6 +329,7 @@ class Horoscope:
 
     def __init__(self, birth: BirthInfo) -> None:
         self._birth = birth
+        self._cached_chart_raw: dict | None = None
 
     @classmethod
     def from_birth(
@@ -329,10 +338,12 @@ class Horoscope:
         year: int = 1990,
         month: int = 1,
         day: int = 1,
-        hour: Any = 12,
+        hour: Any = "12:00",
         gender: Any = "male",
         calendar: Any = "solar",
         timezone: Any = 7,
+        lunar_leap: bool = False,
+        leap_month_mode: str = "current",
     ) -> "Horoscope":
         """Construct a Horoscope from raw birth details.
 
@@ -367,6 +378,8 @@ class Horoscope:
             gender=gender_enum,
             calendar=calendar_enum,
             timezone=tz,
+            lunar_leap=bool(lunar_leap),
+            leap_month_mode=leap_month_mode,
         )
         return cls(birth)
 
@@ -375,23 +388,31 @@ class Horoscope:
         """The validated birth input."""
         return self._birth
 
+    def _get_raw_chart(self) -> dict:
+        if self._cached_chart_raw is None:
+            raw = _get_horoscope_chart(
+                name=self._birth.name,
+                day=self._birth.day,
+                month=self._birth.month,
+                year=self._birth.year,
+                hour_val=_hour_to_chart_token(self._birth.hour),
+                gender_val=int(self._birth.gender),
+                is_solar=self._birth.calendar is Calendar.SOLAR,
+                timezone=self._birth.timezone,
+                lunar_leap=self._birth.lunar_leap,
+                leap_month_mode=self._birth.leap_month_mode,
+            )
+            if isinstance(raw, dict) and "error" in raw:
+                raise ValueError(raw["error"])
+            self._cached_chart_raw = raw
+        return self._cached_chart_raw
+
     def chart(self) -> HoroscopeResult:
         """Calculate the base birth chart (Thiên Bàn + Địa Bàn + Cách Cục).
 
         Honors ``BirthInfo.timezone`` for the astronomical boundary rounding.
         """
-        raw = _get_horoscope_chart(
-            name=self._birth.name,
-            day=self._birth.day,
-            month=self._birth.month,
-            year=self._birth.year,
-            hour_val=_hour_to_chart_token(self._birth.hour),
-            gender_val=int(self._birth.gender),
-            is_solar=self._birth.calendar is Calendar.SOLAR,
-            timezone=self._birth.timezone,
-        )
-        if isinstance(raw, dict) and "error" in raw:
-            raise ValueError(raw["error"])
+        raw = self._get_raw_chart()
         return HoroscopeResult(
             thien_ban=raw.get("thien_ban", {}),
             dia_ban=raw.get("dia_ban", []),
@@ -434,6 +455,9 @@ class Horoscope:
             current_month=month,
             current_day=day,
             timezone=self._birth.timezone,
+            lunar_leap=self._birth.lunar_leap,
+            leap_month_mode=self._birth.leap_month_mode,
+            _precomputed_chart=self._get_raw_chart(),
         )
         if isinstance(raw, dict) and "error" in raw:
             raise ValueError(raw["error"])

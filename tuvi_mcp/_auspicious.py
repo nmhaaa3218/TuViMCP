@@ -303,7 +303,9 @@ def get_auspicious_details(day: int, month: int, year: int, is_solar: bool = Tru
         if tz_err is not None:
             return tz_err
 
-        val_err = _input.validate_calendar_convert(day, abs(month), year, timezone=tz)
+        val_err = _input.validate_calendar_convert(
+            day, abs(month), year, from_solar=is_solar, lunar_leap=(month < 0), timezone=tz
+        )
         if val_err:
             return val_err
 
@@ -326,9 +328,15 @@ def get_auspicious_details(day: int, month: int, year: int, is_solar: bool = Tru
 
         # Basic dates (display the tz-aware lunar date string)
         solar_str = f"{solar.getDay():02d}/{solar.getMonth():02d}/{solar.getYear()}"
-        lunar_year_gz = format_gan_zhi(lunar.getYearInGanZhi())
-        lunar_sx = SHENGXIAO_MAP.get(lunar.getYearShengXiao(), lunar.getYearShengXiao())
-        leap_str = " (Nhuận)" if (lunar_month_signed < 0) or (hasattr(lunar, "isLeap") and lunar.isLeap()) else ""
+        # Compute lunar year Can-Chi & Zodiac from tz-aware ``ly`` so non-UTC+7
+        # dates near Tết never mismatch the displayed lunar year.
+        from ._lunar_calendar.util.LunarUtil import LunarUtil as _LU
+
+        ly_can_idx = (ly - 4) % 10 + 1
+        ly_chi_idx = (ly - 4) % 12 + 1
+        lunar_year_gz = f"{_LU.GAN[ly_can_idx]} {_LU.ZHI[ly_chi_idx]}"
+        lunar_sx = _LU.SHENGXIAO[ly_chi_idx]
+        leap_str = " (Nhuận)" if lunar_month_signed < 0 else ""
         lunar_str = f"{ld:02d}/{lm:02d}{leap_str}/{ly} ({lunar_year_gz} - Năm {lunar_sx})"
 
         day_gz = format_gan_zhi(lunar.getDayInGanZhi())

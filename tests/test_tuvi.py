@@ -4,15 +4,8 @@
 """
 
 import os
-import tempfile
 
-# Create a temporary file path for the database before importing database
-db_fd, db_path = tempfile.mkstemp(suffix=".db")
-os.close(db_fd)  # Close file descriptor so sqlite can open it
-os.environ["TUVI_DB_PATH"] = db_path
-
-# Now import the target modules
-from tuvi_mcp import database, tuvi_calculator  # noqa: E402
+from tuvi_mcp import tuvi_calculator
 
 
 def test_hour_parsing():
@@ -161,52 +154,6 @@ def test_nhat_han_daily_transit():
     # 7. Input validation: day 31 → error (max is 30)
     van_han = tuvi_calculator.get_van_han_analysis(**base_params, current_day=31)
     assert "error" in van_han
-
-
-def test_database_operations():
-    # Database is initialized on import because TUVI_DB_PATH is set
-    database.init_db()  # Ensure table exists
-
-    # Save a record
-    record_id = database.save_horoscope(
-        name="Test Person",
-        day=20,
-        month=12,
-        year=1980,
-        hour=5,  # Mão
-        gender="Nữ",
-        is_solar=False,
-        notes="Test notes",
-    )
-    assert record_id > 0
-
-    # List and find
-    records = database.list_saved_horoscopes()
-    assert len(records) > 0
-
-    saved_record = database.get_saved_horoscope_by_id(record_id)
-    assert saved_record is not None
-    assert saved_record["name"] == "Test Person"
-    assert saved_record["day"] == 20
-    assert saved_record["month"] == 12
-    assert saved_record["year"] == 1980
-    assert saved_record["hour"] == 5
-    assert saved_record["gender"] == "Nữ"
-    assert saved_record["is_solar"] == 0
-    assert saved_record["notes"] == "Test notes"
-
-    # Test name retrieval
-    saved_by_name = database.get_saved_horoscope_by_name("Test Person")
-    assert saved_by_name is not None
-    assert saved_by_name["id"] == record_id
-
-    # Delete record
-    deleted = database.delete_saved_horoscope_by_id(record_id)
-    assert deleted is True
-
-    # Verify deletion
-    deleted_record = database.get_saved_horoscope_by_id(record_id)
-    assert deleted_record is None
 
 
 def test_image_generation():
@@ -464,36 +411,6 @@ def test_cach_cuc_lookup_helpers():
     assert has_star(cung, "Thái Dương", "Miếu địa") is True
 
 
-def test_saved_horoscope_includes_cach_cuc():
-    # Save a fresh record; fetch by ID; assert cach_cuc attached.
-    from tuvi_mcp import database as db
-    db.init_db()
-    rid = db.save_horoscope(
-        name="Cach Cuc Saved",
-        day=21,
-        month=8,
-        year=2003,
-        hour=9,  # Thân
-        gender="Nam",
-        is_solar=True,
-        notes="cach_cuc enrichment test",
-    )
-    try:
-        saved = db.get_saved_horoscope_by_id(rid)
-        assert saved is not None
-        assert "cach_cuc" in saved
-        assert isinstance(saved["cach_cuc"], list)
-        matched_ids = [c["id"] for c in saved["cach_cuc"]]
-        assert 24 in matched_ids, "Thạch Trung Ẩn Ngọc (24) must surface through saved path"
-
-        saved_by_name = db.get_saved_horoscope_by_name("Cach Cuc Saved")
-        assert saved_by_name is not None
-        assert "cach_cuc" in saved_by_name
-        assert [c["id"] for c in saved_by_name["cach_cuc"]] == matched_ids
-    finally:
-        db.delete_saved_horoscope_by_id(rid)
-
-
 def test_auspicious_info():
     from tuvi_mcp.auspicious_calculator import get_auspicious_details
     from tuvi_mcp.mcp_server import get_auspicious_info
@@ -533,12 +450,4 @@ def test_auspicious_info():
     from tuvi_mcp.auspicious_calculator import XIU_MAP
     assert "Mão" in XIU_MAP
     assert XIU_MAP["Mão"]["ten"] == "Sao Mão"
-
-
-# Cleanup hook to remove temp file after test session
-def pytest_sessionfinish(session, exitstatus):
-    try:
-        os.remove(db_path)
-    except Exception:
-        pass
 

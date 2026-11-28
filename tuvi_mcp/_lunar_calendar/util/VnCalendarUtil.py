@@ -191,4 +191,8 @@ def lunar_to_solar_vn(lunarD: int, lunarM: int, lunarY: int, lunarLeap: int = 0,
             off += 1
 
     monthStart = getNewMoonDay(k + off, time_zone)
+    nextMonthStart = getNewMoonDay(k + off + 1, time_zone)
+    monthLength = nextMonthStart - monthStart
+    if lunarD < 1 or lunarD > monthLength:
+        return [0, 0, 0]
     return jdToDate(monthStart + lunarD - 1)

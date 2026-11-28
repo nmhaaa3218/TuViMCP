@@ -164,9 +164,13 @@ def draw_tuan_triet(draw, dia_ban, font_bold=None):
             continue
 
         badge_w, badge_h = 55, 22
-        if c1.get("tuan_trung") and c2.get("tuan_trung"):
+        has_tuan = bool(c1.get("tuan_trung") and c2.get("tuan_trung"))
+        has_triet = bool(c1.get("triet_lo") and c2.get("triet_lo"))
+        if has_tuan and has_triet:
+            draw_badge(draw, bx, by, "Tuần-Triệt", 78, badge_h, font=font_bold)
+        elif has_tuan:
             draw_badge(draw, bx, by, "Tuần", badge_w, badge_h, font=font_bold)
-        if c1.get("triet_lo") and c2.get("triet_lo"):
+        elif has_triet:
             draw_badge(draw, bx, by, "Triệt", badge_w, badge_h, font=font_bold)
 
 def dich_cung(cung_start, offset):
@@ -240,7 +244,7 @@ def generate_laso_image(
             cung_copy["sao"] = list(cung["sao"])
             enriched_dia_ban.append(cung_copy)
 
-        for t_star in transit_stars:
+        for idx, t_star in enumerate(transit_stars):
             name = t_star["name"]
             c_num = t_star["cung_so"]
             details = TRANSIT_STAR_DETAILS.get(name)
@@ -248,7 +252,7 @@ def generate_laso_image(
                 target_cung = next((c for c in enriched_dia_ban if c["cung_so"] == c_num), None)
                 if target_cung:
                     target_cung["sao"].append({
-                        "id": 200 + len(transit_stars),
+                        "id": 200 + idx,
                         "name": details["display"],
                         "element": details["element"],
                         "type": details["type"],
@@ -410,14 +414,22 @@ def generate_laso_image(
             active_dh_cung = m_cung
 
         REL_NAMES = ["MỆNH", "PHỤ", "PHÚC", "ĐIỀN", "QUAN", "NÔ", "DI", "TẬT", "TÀI", "TỬ", "PHỐI", "HUYNH"]
-        offset_dv = (c_id - active_dh_cung + 12) % 12
+        if active_dh_cung is not None:
+            offset_dv = (c_id - active_dh_cung + 12) % 12
+            dv_label = f"ĐV.{REL_NAMES[offset_dv]}"
+            draw.text((x0 + 10, y0 + 378), dv_label, fill="#4B5563", font=font_regular)
 
-        dv_label = f"ĐV.{REL_NAMES[offset_dv]}"
-        draw.text((x0 + 10, y0 + 378), dv_label, fill="#4B5563", font=font_regular)
-
-        ln_label = f"LN.{REL_NAMES[offset_dv]}"
-        tw_ln = draw.textlength(ln_label, font=font_regular)
-        draw.text((x1 - 10 - tw_ln, y0 + 378), ln_label, fill="#4B5563", font=font_regular)
+        # Anchor Lưu Niên (LN.*) to active Tiểu Hạn cung (or Lưu Thái Tuế if available)
+        active_ln_cung = chart_data.get("tieu_han", {}).get("cung_so") if isinstance(chart_data.get("tieu_han"), dict) else None
+        if active_ln_cung is None and transit_stars:
+            ltt = next((t for t in transit_stars if t.get("name") == "Lưu Thái Tuế"), None)
+            if ltt:
+                active_ln_cung = ltt.get("cung_so")
+        if active_ln_cung is not None:
+            offset_ln = (c_id - active_ln_cung + 12) % 12
+            ln_label = f"LN.{REL_NAMES[offset_ln]}"
+            tw_ln = draw.textlength(ln_label, font=font_regular)
+            draw.text((x1 - 10 - tw_ln, y0 + 378), ln_label, fill="#4B5563", font=font_regular)
 
     # 7. Draw Tuần and Triệt borders
     draw_tuan_triet(draw, dia_ban, font_bold=font_bold)
@@ -539,9 +551,9 @@ def generate_laso_image(
     tw_pw = draw.textlength(powered_text, font=font_bold)
     draw.text((1170 - tw_pw, 1665), powered_text, fill="#6B7280", font=font_bold)
 
-    # 10. Save to a temporary file
-    temp_dir = tempfile.gettempdir()
-    output_path = os.path.join(temp_dir, f"tuvi_chart_{name_val.replace(' ', '_')}.png")
+    # 10. Save to a collision-free temporary file (never trust unsanitized name in path)
+    with tempfile.NamedTemporaryFile(prefix="tuvi_chart_", suffix=".png", delete=False) as tmp:
+        output_path = tmp.name
     img.save(output_path, "PNG")
 
     return output_path

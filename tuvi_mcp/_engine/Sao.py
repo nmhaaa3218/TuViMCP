@@ -67,7 +67,7 @@ class Sao(object):
 # Tử vi tinh hệ
 saoTuVi = Sao(1, u"Tử vi", "O", 1, u"Đế tinh", -1, 0)
 saoLiemTrinh = Sao(2, u"Liêm trinh", "H", 1, u"Bắc đẩu tinh", -1, 0)
-saoThienDong = Sao(3, "Thiên đồng", "T", 1, "Bắc đẩu tinh", 1, 0)
+saoThienDong = Sao(3, "Thiên đồng", "T", 1, "Nam đẩu tinh", 1, 0)
 saoVuKhuc = Sao(4, "Vũ khúc", "K", 1, "Bắc đẩu tinh", -1, 0)
 saoThaiDuong = Sao(5, "Thái Dương", "H", 1, "Nam đẩu tinh", 1, 0)
 saoThienCo = Sao(6, "Thiên cơ", "M", 1, "Nam đẩu tinh", -1, 0)
@@ -78,7 +78,7 @@ saoThaiAm = Sao(8, "Thái âm", "T", 1, "Bắc đẩu tinh", -1, 0)
 saoThamLang = Sao(9, "Tham lang", "T", 1, "Bắc đẩu tinh", 1, 0)
 saoCuMon = Sao(10, "Cự môn", "T", 1, "Bắc đẩu tinh", -1, 0)
 saoThienTuong = Sao(11, "Thiên tướng", "T", 1, "Nam đẩu tinh", 1, 0)
-saoThienLuong = Sao(12, "Thiên lương", "O", 1, "Nam đẩu tinh", 1, 0)
+saoThienLuong = Sao(12, "Thiên lương", "M", 1, "Nam đẩu tinh", 1, 0)
 saoThatSat = Sao(13, "Thất sát", "K", 1, "Nam đẩu tinh", 1, 0)
 saoPhaQuan = Sao(14, "Phá quân", "T", 1, "Bắc đẩu tinh", -1, 0)
 

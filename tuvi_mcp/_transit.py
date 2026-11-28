@@ -67,9 +67,15 @@ def get_van_han_analysis(
     current_month: int = 1,
     current_day: int | None = None,
     timezone: float = 7.0,
+    lunar_leap: bool = False,
+    leap_month_mode: str = "current",
+    _precomputed_chart: dict | None = None,
 ) -> dict:
     """Analyze transit stars & active cungs (Đại Hạn, Tiểu Hạn, Nguyệt Hạn, Nhật Hạn) for a target Lunar period."""
-    validation_err = validate_birth_parameters(day, month, year, hour_val, gender_val, is_solar, timezone)
+    validation_err = validate_birth_parameters(
+        day, month, year, hour_val, gender_val, is_solar, timezone,
+        lunar_leap=lunar_leap, leap_month_mode=leap_month_mode,
+    )
     if validation_err:
         return validation_err
     transit_err = validate_transit_period(current_year, current_month, current_day)
@@ -77,20 +83,26 @@ def get_van_han_analysis(
         return transit_err
     hour = parse_hour(hour_val)
 
-    # Build chart once — get_horoscope_chart already runs adjust_date_for_late_ty + build_raw_chart
-    # internally, so we avoid a redundant second build by extracting birth lunar data from the
-    # returned dict instead of calling build_raw_chart separately.
-    chart = get_horoscope_chart(name, day, month, year, hour_val, gender_val, is_solar, timezone)
-    if "error" in chart:
-        return chart
+    # Reuse precomputed chart when supplied (e.g. from _server.py or Horoscope)
+    # to avoid building the full birth chart twice.
+    if _precomputed_chart is not None and "error" not in _precomputed_chart:
+        chart = _precomputed_chart
+    else:
+        chart = get_horoscope_chart(
+            name, day, month, year, hour_val, gender_val, is_solar, timezone,
+            lunar_leap=lunar_leap, leap_month_mode=leap_month_mode,
+        )
+        if "error" in chart:
+            return chart
 
     from ._input import BRANCH_NAMES
 
     # Extract birth lunar year/month and gender from chart data
     thien_ban = chart["thien_ban"]
-    ngay_am_parts = thien_ban["ngay_am"].split("/")
+    ngay_am_clean = thien_ban["ngay_am"].split()[0]
+    ngay_am_parts = ngay_am_clean.split("/")
     birth_lunar_year = int(ngay_am_parts[2])
-    birth_lunar_month = int(ngay_am_parts[1])
+    birth_lunar_month = int(thien_ban.get("thang_an_sao") or ngay_am_parts[1])
     nam_nu = thien_ban["gioi_tinh"]
 
     # Current lunar year and branch

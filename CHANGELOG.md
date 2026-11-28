@@ -5,6 +5,34 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.0] - 2026-11-28
+
+### Added
+- **Lunar Leap Month (*Tháng Nhuận*) Support (`BirthInfo`, `Horoscope`, `_chart.py`, `_transit.py`, `_server.py`)**: Added `lunar_leap: bool = False` (for direct Lunar leap-month birth inputs) and configurable `leap_month_mode` (`"current"` default matching `cohoc.net`/`lyso.vn`, `"split"` 1–15/16–30 matching *Trung Châu*/*Tân Biên*, and `"next"`). `thien_ban` now formats leap dates with `" (nhuận)"` and exposes `thang_nhuan` and `thang_an_sao`.
+- **Traditional Tử Vi Regression Suite (`tests/test_traditional_tuvi_rules.py`)**: Added tests covering singleton isolation, full 5×5 Ngũ Hành `sinhKhac`, Hỏa/Linh Tỵ–Dậu–Sửu placements, Tứ Hóa attributes, Lai Nhân Cung, noon/AM-PM hour parsing, lunar day rollover, leap-month modes, and safe PNG rendering.
+
+### Changed
+- **Documentation & README Overhaul**: Rebuilt the ReadTheDocs Sphinx/Furo site with custom styling, dynamic versioning, `sphinx-copybutton`, dedicated `mcp-setup.md`, `guides/methodology.md` (Thiên Lương rules & Tứ Hóa table), `guides/schemas.md`, `api/calendar.rst`, and corrected MCP tool schemas; rewrote `README.md` into a concise bilingual guide and regenerated sample JSON outputs under `examples/`.
+- **Dependency Alignment (`requirements.txt`)**: Aligned `mcp>=1.27.2,<2.0.0` with `pyproject.toml`.
+
+### Removed
+- **SQLite Storage Module (`tuvi_mcp.database`, `tuvi_mcp._storage`)**: Completely removed the local SQLite persistence layer, database API docs, and test fixtures so `tuvi_mcp` is a pure, stateless calculation and rendering library with zero filesystem side effects on import.
+- **Dead `Lich_EPHEM.py` module**: Removed broken, unused `ephem` calendar stub from `tuvi_mcp/_engine/`.
+
+### Fixed
+- **Shared Mutable `Sao` Singletons (`_engine/DiaBan.py`)**: `cungDiaBan.themSao()` now copies `sao.__dict__` per placement and explicitly resets `saoDacTinh` to `None` for empty matrix cells, preventing stale `"Đắc địa"` leakage across charts (`Thiên hình`, `Thiên riêu`) and race conditions in concurrent `--http` requests.
+- **Hỏa Tinh / Linh Tinh Swap for Tỵ–Dậu–Sửu Years (`_engine/AmDuong.py`)**: Fixed swapped starting palaces (`Mão=4` for Hỏa Tinh, `Tuất=11` for Linh Tinh per *"Tỵ Dậu Sửu nhân Mão Tuất vị"*).
+- **Ngũ Hành `sinhKhac` Matrix (`_engine/AmDuong.py`)**: Fixed Thủy → Hỏa entry (`-1` instead of `1`) so Mệnh Thủy + Hỏa Lục Cục correctly reports `"Mệnh khắc Cục"`.
+- **Tứ Hóa Attribute Matrix (`_engine/DiaBan.py`)**: Removed erroneous copy-pasted `Hóa kỵ` Hãm địa rows from `Hóa lộc` and `Hóa quyền`.
+- **Star & Nạp Âm Metadata (`_engine/Sao.py`, `_engine/AmDuong.py`)**: Set `Thiên lương` element to Mộc (Thiên Lương style), `Thiên đồng` direction to `"Nam đẩu tinh"`, and replaced 9 Icelandic Eth (`Ð` U+00D0) characters with Vietnamese `Đ` (U+0110) in `banMenh`.
+- **Lai Nhân Cung (`_chart.py`)**: Excluded Tý (1) and Sửu (2) so Nhâm and Tân birth years resolve to Dần (3) and Mão (4).
+- **Hour & Noon Parsing (`_input.py`, `horoscope.py`)**: Fixed `parse_solar_hour("12:00")` returning `0` instead of `12`, added AM/PM handling to `parse_hour`, aligned `Horoscope.from_birth()` default hour to `"12:00"` (noon/Ngọ), and rejected out-of-range clock strings like `"99:00"`.
+- **Lunar Day Rollover & Auspicious Lunar Validation (`VnCalendarUtil.py`, `_input.py`, `_auspicious.py`)**: Rejected lunar days exceeding the actual 29/30-day lunar month length, passed `from_solar=is_solar` in `get_auspicious_details`, and computed lunar year Can-Chi/Zodiac from the timezone-aware lunar year.
+- **Chart Rendering (`_rendering.py`)**: Anchored `LN.` labels to active Tiểu Hạn (instead of duplicating Đại Vận), rendered `"Tuần-Triệt"` when both coincide on a border, assigned unique transit star IDs, and used `tempfile.NamedTemporaryFile` to prevent path traversal and concurrent file collisions.
+- **Chart Build Caching (`_server.py`, `_transit.py`, `horoscope.py`)**: Reused precomputed charts to avoid redundant double builds in `generate_horoscope` and `Horoscope.transit()`.
+
+---
+
 ## [0.5.0] - 2026-10-08
 
 ### Changed

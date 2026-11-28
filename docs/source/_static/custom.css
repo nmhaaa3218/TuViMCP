@@ -1,0 +1,100 @@
+/* Custom readability and visual polish for TuViMCP Furo docs */
+
+/* Hero subtitle & badge strip */
+.tuvi-hero-lead {
+  font-size: 1.125rem;
+  line-height: 1.65;
+  color: var(--color-foreground-secondary);
+  margin-bottom: 1.25rem;
+}
+
+.tuvi-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0.75rem 0 1.5rem 0;
+}
+
+.tuvi-badges img {
+  height: 20px;
+}
+
+/* Responsive 2-column card grid for navigation tracks */
+.tuvi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1rem;
+  margin: 1.25rem 0 2rem 0;
+}
+
+.tuvi-card {
+  display: flex;
+  flex-direction: column;
+  padding: 1.15rem 1.25rem;
+  border: 1px solid var(--color-background-border);
+  border-radius: 10px;
+  background: var(--color-background-secondary);
+  text-decoration: none !important;
+  transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.tuvi-card:hover {
+  border-color: var(--color-brand-primary);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+}
+
+.tuvi-card-title {
+  font-size: 1.02rem;
+  font-weight: 650;
+  color: var(--color-foreground-primary);
+  margin-bottom: 0.35rem;
+}
+
+.tuvi-card-desc {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--color-foreground-secondary);
+  margin: 0;
+}
+
+/* Cleaner tables with breathing room */
+table.docutils {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.25rem 0;
+  font-size: 0.92rem;
+}
+
+table.docutils th {
+  font-weight: 600;
+  text-align: left;
+  padding: 0.6rem 0.75rem;
+  border-bottom: 2px solid var(--color-background-border);
+}
+
+table.docutils td {
+  padding: 0.55rem 0.75rem;
+  vertical-align: top;
+  border-bottom: 1px solid var(--color-background-border);
+}
+
+/* Slightly crisper inline code and code blocks */
+code.literal {
+  font-size: 0.88em;
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+}
+
+.highlight pre {
+  border-radius: 8px;
+  line-height: 1.5;
+}
+
+/* API reference breathing room */
+dl.py.class,
+dl.py.function {
+  margin-top: 1.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--color-background-border);
+}

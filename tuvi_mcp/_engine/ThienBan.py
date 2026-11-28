@@ -20,8 +20,10 @@ from .AmDuong import (
 
 class lapThienBan(object):
     def __init__(self, nn, tt, nnnn, gioSinh, gioiTinh, ten, diaBan,
-                 duongLich=True, timeZone=7):
+                 duongLich=True, timeZone=7, thangNhuan=False, leapMonthMode="current"):
         super(lapThienBan, self).__init__()
+        from .._input import resolve_effective_lunar_month
+
         self.gioiTinh = 1 if gioiTinh == 1 else -1
         self.namNu = "Nam" if gioiTinh == 1 else "Nữ"
 
@@ -31,8 +33,9 @@ class lapThienBan(object):
         self.today = time.strftime("%d/%m/%Y")
 
         if duongLich is False:
-            from .Lich_HND import L2S
-            s_date = L2S(nn, tt, nnnn, 0, timeZone)
+            from .._lunar_calendar.util.VnCalendarUtil import lunar_to_solar_vn
+            self.thangNhuan = 1 if thangNhuan else 0
+            s_date = lunar_to_solar_vn(nn, tt, nnnn, self.thangNhuan, time_zone=float(timeZone))
             self.ngayAm, self.thangAm, self.namAm = nn, tt, nnnn
             self.ngayDuong, self.thangDuong, self.namDuong = (
                 s_date[0], s_date[1], s_date[2]
@@ -44,6 +47,10 @@ class lapThienBan(object):
                 ngayThangNam(self.ngayDuong, self.thangDuong, self.namDuong,
                              True, self.timeZone)
             jd = jdFromDate(nn, tt, nnnn)
+
+        self.thangAnSao = resolve_effective_lunar_month(
+            self.ngayAm, self.thangAm, bool(self.thangNhuan), leapMonthMode
+        )
 
         canGioSinh = ((jd - 1) * 2 % 10 + gioSinh) % 10
         if canGioSinh == 0:

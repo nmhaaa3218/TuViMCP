@@ -134,10 +134,17 @@ from .Sao import (
 )
 
 
-def lapDiaBan(diaBan, nn, tt, nnnn, gioSinh, gioiTinh, duongLich, timeZone):
+def lapDiaBan(
+    diaBan, nn, tt, nnnn, gioSinh, gioiTinh, duongLich, timeZone,
+    thangNhuan=False, leapMonthMode="current",
+):
+    from .._input import resolve_effective_lunar_month
+
     if duongLich is True:
         nn, tt, nnnn, thangNhuan = \
             ngayThangNam(nn, tt, nnnn, duongLich, timeZone)
+    # Apply leap-month casting rule ("current", "split", or "next") for month-based placement
+    tt = resolve_effective_lunar_month(nn, tt, bool(thangNhuan), leapMonthMode)
     canThang, canNam, chiNam = \
         ngayThangNamCanChi(nn, tt, nnnn, False, timeZone)
 

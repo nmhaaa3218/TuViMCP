@@ -42,8 +42,9 @@ class cungDiaBan(object):
             return ""
 
     def themSao(self, sao):
-        dacTinhSao(self.cungSo, sao)
-        self.cungSao.append(sao.__dict__)
+        sao_dict = dict(sao.__dict__)
+        dacTinhSao(self.cungSo, sao_dict)
+        self.cungSao.append(sao_dict)
         return self
 
     def cungChu(self, tenCungChu):
@@ -296,14 +297,6 @@ def dacTinhSao(viTriDiaBan, sao):
             "Hóa khoa",
             "Đ", "Đ", "Đ", "Đ", "Đ", "Đ", "Đ", "Đ", "Đ", "Đ", "Đ", "Đ"
         ],
-        93: [
-            "Hóa quyền",
-            "H", "Đ", "H", "H", "Đ", "H", "H", "Đ", "H", "H", "Đ", "H"
-        ],
-        94: [
-            "Hóa lộc",
-            "H", "Đ", "H", "H", "Đ", "H", "H", "Đ", "H", "H", "Đ", "H"
-        ],
         95: [
             "Hóa kỵ",
             "H", "Đ", "H", "H", "Đ", "H", "H", "Đ", "H", "H", "Đ", "H"
@@ -370,6 +363,11 @@ def dacTinhSao(viTriDiaBan, sao):
             None,
         ],
     }
-    if sao.saoID in maTranDacTinh.keys():
-        if maTranDacTinh[sao.saoID][viTriDiaBan] in ["M", "V", "Đ", "B", "H"]:
-            sao.anDacTinh(maTranDacTinh[sao.saoID][viTriDiaBan])
+    sao_id = sao["saoID"] if isinstance(sao, dict) else sao.saoID
+    if sao_id in maTranDacTinh:
+        dac_tinh = maTranDacTinh[sao_id][viTriDiaBan]
+        resolved = dac_tinh if dac_tinh in ["M", "V", "Đ", "B", "H"] else None
+        if isinstance(sao, dict):
+            sao["saoDacTinh"] = resolved
+        else:
+            sao.anDacTinh(resolved)

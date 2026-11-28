@@ -1,5 +1,6 @@
-sphinx>=7
-furo
-myst-parser>=2
-sphinx-autodoc-typehints
-linkify-it-py
+sphinx>=7.2
+furo>=2024
+myst-parser>=2.0
+sphinx-autodoc-typehints>=2.0
+sphinx-copybutton>=0.5
+linkify-it-py>=2.0

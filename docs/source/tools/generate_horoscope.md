@@ -1,39 +1,39 @@
 # `generate_horoscope`
 
-Generates a full Tử Vi chart from raw birth details, with optional high-quality chart image rendering.
+Generates a complete Vietnamese **Tử Vi** birth chart (*Thiên Bàn*, 12-house *Địa Bàn*, and 51 *Cách Cục* evaluations), optionally paired with a rendered PNG chart image.
 
-## Purpose
+## When to Use
 
-Use this tool to compute and inspect an astrological birth chart from scratch for arbitrary birth details.
+Use `generate_horoscope` whenever you need a full birth chart from raw Solar or Lunar birth details. You do **not** need to call `convert_calendar` beforehand — birth date conversion is handled internally.
 
-## Arguments
+## Parameters
 
-| Argument | Type | Default | Description |
+| Parameter | Type | Default | Description |
 |---|---|---|---|
-| `name` | string | "Khách" | Person's name |
-| `day` | integer | required | Day of birth (1-31) |
-| `month` | integer | required | Month of birth (1-12) |
-| `year` | integer | required | Year of birth |
-| `hour_val` | string | required | Hour (e.g. "14:30", "Ngọ", "Tý", or branch index 1-12) |
-| `gender_val` | string | required | "Nam" or "Nữ" (case-insensitive) |
-| `is_solar` | boolean | true | True for Solar, False for Lunar |
-| `current_year` | integer | current year | Transit star year |
-| `generate_image` | boolean | true | Whether to render chart as PNG |
+| `name` | `str` | `"Khách"` | Subject's name displayed on the chart |
+| `day` | `int` | `1` | Day of birth (`1–31` Solar, `1–30` Lunar) |
+| `month` | `int` | `1` | Month of birth (`1–12`) |
+| `year` | `int` | `1990` | 4-digit year of birth (`1800–2100`) |
+| `hour_val` | `str` | `"12:00"` | Birth hour in **local civil time at birthplace**. Accepts `"14:30"`, `"2:30pm"`, branch names (`"Ngọ"`, `"Tý"`), or branch index `1–12`. |
+| `gender_val` | `str` | `"Nam"` | `"Nam"`, `"Nữ"`, `"male"`, `"female"` (case-insensitive) |
+| `is_solar` | `bool` | `True` | `True` for Solar (*Dương lịch*), `False` for Lunar (*Âm lịch*) |
+| `current_year` | `int \| None` | *current year* | Target Lunar year used for transit overlays when `generate_image=True` |
+| `generate_image` | `bool` | `True` | If `True`, renders an A4 PNG chart with bundled Roboto fonts and returns `[Image, chart_data]` |
+| `timezone` | `int \| str \| None` | `7` | Civil UTC offset at birthplace (e.g. `7`, `-5`, `"5:30"`). Affects Solar↔Lunar boundary rounding only; see [Timezone Handling](../guides/methodology.md#timezone-handling). |
+| `lunar_leap` | `bool` | `False` | Used when `is_solar=False`. Set `True` if the Lunar birth month is a leap month (*tháng nhuận*). Detected automatically for Solar dates. |
+| `leap_month_mode` | `str` | `"current"` | Leap-month casting rule: `"current"` (all days use month `M`, default), `"split"` (1–15 → `M`, 16–30 → `M + 1`), or `"next"` (all days → `M + 1`). |
 
 ## Return Value
 
-If `generate_image` is `True`:
-- Returns `[Image, chart_data]` — Image is a FastMCP image content block pointing to the rendered PNG.
+- **`generate_image=True`:** Returns `[Image, chart_data]`, where `Image` is a FastMCP image block pointing to the rendered PNG file and `chart_data` includes `thien_ban`, `dia_ban`, `cach_cuc`, plus `transit_stars`, `target_period`, `dai_han`, and `tieu_han` for `current_year`.
+- **`generate_image=False`:** Returns `chart_data` directly (`thien_ban`, `dia_ban`, `cach_cuc`).
+- **On validation failure:** Returns a structured error dict (`error`, `error_code`, `details`, `suggestions`).
 
-If `generate_image` is `False`:
-- Returns raw JSON with keys:
-  - `thien_ban` — demographics, natal pillars, element, destiny
-  - `dia_ban` — 12 houses with stars
-  - `cach_cuc` — recognized astrological formations (with `id`, `name`, `category`, `description`, `reason`, `co_ca`, `binh_chu`, `uu_khuyet_diem`)
+See [Output Schemas](../guides/schemas.md) for the full field-by-field breakdown.
 
-On error: `{"error": "message"}`
+## Example Response (`generate_image=False`)
 
-## Example
+Call: `generate_horoscope(name="Nguyễn Văn A", day=10, month=6, year=1995, hour_val="14:30", gender_val="Nam", is_solar=True, generate_image=False)`
 
 ```json
 {
@@ -43,14 +43,32 @@ On error: `{"error": "message"}`
     "ngay_duong": "10/6/1995",
     "ngay_am": "13/5/1995",
     "gio_sinh": "Đinh Mùi",
+    "chi_gio_sinh": "Mùi",
+    "can_nam": "Ất",
+    "chi_nam": "Hợi",
+    "can_thang": "Nhâm",
+    "chi_thang": "Ngọ",
+    "can_ngay": "Nhâm",
+    "chi_ngay": "Thân",
+    "am_duong_nam_sinh": "Âm",
+    "am_duong_menh": "Âm dương thuận lý",
     "hanh_cuc": 5,
     "ten_cuc": "Thổ ngũ Cục",
     "menh_chu": "Cự môn",
     "than_chu": "Thiên cơ",
-    "ban_menh": "SƠN ÐẦU HỎA"
+    "menh": "H",
+    "ban_menh": "SƠN ĐẦU HỎA",
+    "sinh_khac": "Mệnh sinh Cục",
+    "lai_nhan_cung": "Phu thê"
   },
   "cach_cuc": [
-    {"id": 5, "name": "Đan Trì Quế Trì Cách", "category": "Cát Cục"}
+    {
+      "id": 5,
+      "name": "Đan Trì Quế Trì Cách",
+      "category": "Cát Cục",
+      "description": "Thái Dương cư Thìn Tỵ Ngọ (Đan Trì) hoặc Thái Âm cư Dậu Tuất Hợi (Quế Trì).",
+      "reason": "Thái Dương/Thái Âm miếu vượng rực rỡ tại Cung Mệnh."
+    }
   ],
   "dia_ban": [
     {
@@ -58,10 +76,31 @@ On error: `{"error": "message"}`
       "cung_ten": "Mậu Tý",
       "hanh_cung": "Thủy",
       "cung_chu": "Phụ mẫu",
-      "sao": [{"id": 9, "name": "Tham lang", "attribute": "Hãm địa"}]
+      "dai_han": 115,
+      "tieu_han": "Tuất",
+      "cung_than": false,
+      "tuan_trung": false,
+      "triet_lo": false,
+      "quan_he_hinh_hoc": {
+        "xung_chieu": "Ngọ",
+        "tam_hop": ["Thìn", "Thân"],
+        "nhi_hop": "Sửu",
+        "giap_cung": ["Hợi", "Sửu"]
+      },
+      "sao": [
+        {
+          "id": 9,
+          "name": "Tham lang",
+          "element": "T",
+          "type": 1,
+          "direction": "Bắc đẩu tinh",
+          "yin_yang": 1,
+          "attribute": "Hãm địa"
+        }
+      ]
     }
   ]
 }
 ```
 
-See [examples/sample_horoscope_output.json](https://github.com/nmhaaa3218/TuViMCP/blob/main/examples/sample_horoscope_output.json) for the complete output.
+For a complete sample payload, see [examples/sample_horoscope_output.json](https://github.com/nmhaaa3218/TuViMCP/blob/main/examples/sample_horoscope_output.json).

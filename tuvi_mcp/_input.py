@@ -68,6 +68,27 @@ MONTH_NAMES = [
     "December",
 ]
 
+LEAP_MONTH_MODES = ("current", "split", "next")
+
+
+def resolve_effective_lunar_month(
+    lunar_day: int, lunar_month: int, is_leap: bool, leap_month_mode: str = "current"
+) -> int:
+    """Resolve the effective Lunar month (1-12) used for Tử Vi chart star placement.
+
+    Modes for a Lunar leap month (tháng nhuận):
+        - ``"current"`` (default): treat all days (1-30) as month ``M`` (matches ``cohoc.net`` / ``lyso.vn``).
+        - ``"split"``: days 1-15 → month ``M``, days 16-30 → month ``M + 1`` (Trung Châu / Tân Biên / ``iztro``).
+        - ``"next"``: treat all days (1-30) as month ``M + 1``.
+    """
+    if not is_leap or leap_month_mode == "current":
+        return lunar_month
+    if leap_month_mode == "split":
+        return (lunar_month % 12) + 1 if lunar_day >= 16 else lunar_month
+    if leap_month_mode == "next":
+        return (lunar_month % 12) + 1
+    raise ValueError(f"Invalid leap_month_mode {leap_month_mode!r}. Must be one of {LEAP_MONTH_MODES}.")
+
 
 def get_max_days_in_solar_month(month: int, year: int) -> int:
     """Return maximum days in a given solar month and year (e.g. 29 for Feb 2024, 28 for Feb 2025)."""
@@ -96,10 +117,12 @@ def parse_solar_hour(hour_val) -> int | None:
 
         # Check if PM/AM is present
         is_pm = False
+        is_am = False
         if "pm" in val:
             is_pm = True
             val = val.replace("pm", "").strip()
         elif "am" in val:
+            is_am = True
             val = val.replace("am", "").strip()
 
         # Match HH:MM or HHhMM or HH
@@ -108,7 +131,7 @@ def parse_solar_hour(hour_val) -> int | None:
             h = int(match.group(1))
             if is_pm and h < 12:
                 h += 12
-            elif not is_pm and h == 12:
+            elif is_am and h == 12:
                 h = 0
             return h % 24
 
@@ -136,10 +159,9 @@ def parse_hour(hour_val) -> int:
             if k in val:
                 return v
 
-        match = re.search(r"(\d+)(?::|h| |$)", val)
-        if match:
-            h = int(match.group(1)) % 24
-            return map_hour_of_day_to_branch(h)
+        solar_h = parse_solar_hour(val)
+        if solar_h is not None:
+            return map_hour_of_day_to_branch(solar_h)
 
         try:
             val_int = int(val)
@@ -197,11 +219,29 @@ def parse_gender(gender_val) -> int:
 
 
 def validate_birth_parameters(
-    day: int, month: int, year: int, hour_val, gender_val, is_solar: bool = True, timezone: float = 7.0
+    day: int,
+    month: int,
+    year: int,
+    hour_val,
+    gender_val,
+    is_solar: bool = True,
+    timezone: float = 7.0,
+    lunar_leap: bool = False,
+    leap_month_mode: str = "current",
 ) -> dict | None:
     """Validate birth parameters. Returns None if valid, else a structured error dict."""
     errors = []
     suggestions = {}
+
+    if not isinstance(lunar_leap, bool):
+        errors.append(f"Invalid lunar_leap '{lunar_leap}'. Must be a boolean.")
+        suggestions["lunar_leap"] = "Provide True if the Lunar birth month is a leap month, else False."
+
+    if leap_month_mode not in LEAP_MONTH_MODES:
+        errors.append(
+            f"Invalid leap_month_mode '{leap_month_mode}'. Must be one of {', '.join(LEAP_MONTH_MODES)}."
+        )
+        suggestions["leap_month_mode"] = "Use 'current' (default), 'split' (1-15/16-30), or 'next'."
 
     # 1. Validate year
     if not isinstance(year, int) or isinstance(year, bool) or year < 1800 or year > 2100:
@@ -214,9 +254,10 @@ def validate_birth_parameters(
         suggestions["month"] = "Provide an integer month between 1 and 12."
 
     # 3. Validate day and calendar existence
-    if not isinstance(day, int) or isinstance(day, bool) or day < 1 or day > 31:
-        errors.append(f"Invalid day '{day}'. Day must be an integer from 1 to 31.")
-        suggestions["day"] = "Provide a valid day of the month (1-31)."
+    max_day_limit = 31 if is_solar else 30
+    if not isinstance(day, int) or isinstance(day, bool) or day < 1 or day > max_day_limit:
+        errors.append(f"Invalid day '{day}'. Day must be an integer from 1 to {max_day_limit}.")
+        suggestions["day"] = f"Provide a valid day of the month (1-{max_day_limit})."
     elif isinstance(month, int) and 1 <= month <= 12 and isinstance(year, int) and 1800 <= year <= 2100:
         if is_solar:
             try:
@@ -228,10 +269,10 @@ def validate_birth_parameters(
                 suggestions["day"] = (
                     f"Provide a real calendar date. {m_name} {year} has a maximum of {max_d} days (1-{max_d})."
                 )
-        else:
+        elif isinstance(lunar_leap, bool):
             from ._calendar import convert_lunar_to_solar  # local import to avoid cycle
 
-            solar_res = convert_lunar_to_solar(day, month, year, False, timezone)
+            solar_res = convert_lunar_to_solar(day, month, year, lunar_leap, timezone)
             if "error" in solar_res:
                 errors.append(f"Unreal Lunar date '{day}/{month}/{year}' ({solar_res['error']}).")
                 suggestions["day"] = f"Verify the specified Lunar day exists in Lunar month {month}/{year}."
@@ -255,20 +296,31 @@ def validate_birth_parameters(
     elif isinstance(hour_val, str):
         val = hour_val.strip().lower()
         matched_branch = any(k in val for k in HOUR_BRANCH_MAP.keys())
-        matched_time = re.search(r"(\d+)(?::|h| |$)", val) is not None
-        if not matched_branch and not matched_time:
-            try:
-                v_int = int(val)
-                if not (1 <= v_int <= 12 or 0 <= v_int <= 23):
+        val_clean = val.replace("pm", "").replace("am", "").strip()
+        time_match = re.search(r"(\d+)(?::(\d+)|h(\d*)| |$)", val_clean)
+        if not matched_branch:
+            if time_match is not None:
+                h_num = int(time_match.group(1))
+                m_str = time_match.group(2) or time_match.group(3)
+                m_num = int(m_str) if m_str else 0
+                if not (0 <= h_num <= 23 and 0 <= m_num <= 59):
+                    errors.append(f"Invalid hour_val '{hour_val}'.")
+                    suggestions["hour_val"] = (
+                        "Must be a valid time string ('14:30'), Earthly Branch name ('Ngọ'), or branch index (1-12)."
+                    )
+            else:
+                try:
+                    v_int = int(val)
+                    if not (1 <= v_int <= 12 or 0 <= v_int <= 23):
+                        errors.append(f"Invalid hour_val '{hour_val}'.")
+                        suggestions["hour_val"] = (
+                            "Must be a time string ('14:30'), Earthly Branch name ('Ngọ'), or branch index (1-12)."
+                        )
+                except ValueError:
                     errors.append(f"Invalid hour_val '{hour_val}'.")
                     suggestions["hour_val"] = (
                         "Must be a time string ('14:30'), Earthly Branch name ('Ngọ'), or branch index (1-12)."
                     )
-            except ValueError:
-                errors.append(f"Invalid hour_val '{hour_val}'.")
-                suggestions["hour_val"] = (
-                    "Must be a time string ('14:30'), Earthly Branch name ('Ngọ'), or branch index (1-12)."
-                )
     elif hour_val is not None:
         errors.append(f"Invalid hour_val type '{type(hour_val).__name__}'.")
         suggestions["hour_val"] = (
@@ -398,9 +450,10 @@ def validate_calendar_convert(
         errors.append(f"Invalid month '{month}'. Month must be an integer between 1 and 12.")
         suggestions["month"] = "Provide an integer month between 1 and 12."
 
-    if not isinstance(day, int) or isinstance(day, bool) or day < 1 or day > 31:
-        errors.append(f"Invalid day '{day}'. Day must be an integer between 1 and 31.")
-        suggestions["day"] = "Provide an integer day between 1 and 31."
+    max_day_limit = 31 if from_solar else 30
+    if not isinstance(day, int) or isinstance(day, bool) or day < 1 or day > max_day_limit:
+        errors.append(f"Invalid day '{day}'. Day must be an integer between 1 and {max_day_limit}.")
+        suggestions["day"] = f"Provide an integer day between 1 and {max_day_limit}."
     elif isinstance(month, int) and 1 <= month <= 12 and isinstance(year, int) and 1800 <= year <= 2100:
         if from_solar:
             try:
@@ -438,6 +491,7 @@ __all__ = [
     "BRANCH_NAMES",
     "CAN_NAMES",
     "HOUR_BRANCH_MAP",
+    "LEAP_MONTH_MODES",
     "LUC_HOP_MAP",
     "MONTH_NAMES",
     "get_max_days_in_solar_month",
@@ -445,6 +499,7 @@ __all__ = [
     "parse_gender",
     "parse_hour",
     "parse_solar_hour",
+    "resolve_effective_lunar_month",
     "coerce_timezone",
     "validate_birth_parameters",
     "validate_calendar_convert",

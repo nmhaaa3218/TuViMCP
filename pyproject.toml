@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tuvi-mcp-server"
-version = "0.5.0"
-description = "A Model Context Protocol (MCP) server for Vietnamese Tu Vi horoscope calculation and management"
+version = "0.6.0"
+description = "A Model Context Protocol (MCP) server for Vietnamese Tu Vi horoscope calculation"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "Apache-2.0"}
@@ -45,6 +45,7 @@ docs = [
     "furo>=2024",
     "myst-parser>=2.0",
     "sphinx-autodoc-typehints>=2.0",
+    "sphinx-copybutton>=0.5",
     "linkify-it-py>=2.0",
 ]
 

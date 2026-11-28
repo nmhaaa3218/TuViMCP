@@ -7,24 +7,17 @@ Tests for the public library API (Phase 1 refactor).
 
 import os
 
-# Create a temp DB before any database import (in case tests touch storage)
-import tempfile
+import pytest
 
-db_fd, db_path = tempfile.mkstemp(suffix=".db")
-os.close(db_fd)
-os.environ["TUVI_DB_PATH"] = db_path
-
-import pytest  # noqa: E402
-
-from tuvi_mcp import (  # noqa: E402
+from tuvi_mcp import (
     BirthInfo,
     Calendar,
     Gender,
     Horoscope,
     HoroscopeResult,
 )
-from tuvi_mcp.auspicious import get_auspicious_details  # noqa: E402
-from tuvi_mcp.calendar import (  # noqa: E402
+from tuvi_mcp.auspicious import get_auspicious_details
+from tuvi_mcp.calendar import (
     convert_lunar_to_solar,
     convert_solar_to_lunar,
 )
