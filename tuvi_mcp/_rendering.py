@@ -198,20 +198,10 @@ CENTER_ANCHORS = {
 }
 
 
-def draw_lines_behind_center(draw, m_cung, t_cung):
-    """Draw Mệnh and Thân Tam Hợp (Triads) & Xung Chiếu lines strictly inside the center Thiên Bàn box."""
+def draw_lines_behind_center(draw, m_cung, t_cung=None):
+    """Draw the Mệnh Tam Hợp (Triad) & Xung Chiếu lines strictly inside the center Thiên Bàn box."""
     def get_anchor(cung_id):
         return CENTER_ANCHORS[cung_id]
-
-    # Draw Thân lines first (Subtle Light Gray) so Mệnh lines sit cleanly on top
-    if t_cung and t_cung != m_cung:
-        p_than = get_anchor(t_cung)
-        p_triad1 = get_anchor(dich_cung(t_cung, 4))
-        p_triad2 = get_anchor(dich_cung(t_cung, 8))
-        p_opposite = get_anchor(dich_cung(t_cung, 6))
-
-        draw.line([p_than, p_triad1, p_triad2, p_than], fill="#E5E7EB", width=2)
-        draw.line([p_than, p_opposite], fill="#E5E7EB", width=2)
 
     # Draw Mệnh lines (Light Red)
     if m_cung:
